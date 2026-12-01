@@ -517,3 +517,21 @@ footer .logo small{padding-left:0}
 }
 
 .cartbtn .bag{display:none}
+
+/* gallery + per-size stock (bot) */
+.vimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:1;cursor:zoom-in;background:#1c1a18}
+.vbox.img .vimg{display:block}
+.vbox.img .vlabel,.vbox.img .snd,.vbox.img .vplay,.vbox.img .vprog{display:none!important}
+.vbox .bdg{z-index:3}
+.thumbs{position:absolute;top:14px;right:12px;bottom:70px;z-index:4;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:none;pointer-events:none}
+.thumbs::-webkit-scrollbar{display:none}
+.thumbs button{pointer-events:auto;flex:0 0 auto;width:46px;height:60px;border-radius:9px;overflow:hidden;padding:0;border:2px solid rgba(255,255,255,.35);position:relative;background:#2a2725;opacity:.8;transition:opacity .2s,border-color .2s,transform .2s;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.thumbs button:hover{opacity:1}
+.thumbs button.on{border-color:#fff;opacity:1;transform:scale(1.04)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .tv::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/18px no-repeat}
+.sizes button{position:relative}
+.sizes button.off{opacity:.38;text-decoration:line-through;cursor:not-allowed;border-style:dashed}
+.sizes button.off:hover{border-color:var(--line)}
+.sizes button i{position:absolute;top:-7px;right:-7px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:#fff;font-style:normal;font-size:10px;line-height:17px;padding:0 4px}
+@media (max-width:760px){.thumbs{top:12px;right:10px;bottom:68px}.thumbs button{width:40px;height:52px}}
