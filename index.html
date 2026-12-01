@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ADI SHOP — балалар киімі | Атакент</title>
+<meta name="description" content="ADI SHOP — 0–16 жасқа дейінгі балаларға арналған люкс сапалы түрік киімдері. Атакент. Kaspi Red, рассрочка, WhatsApp арқылы тапсырыс.">
+<meta property="og:title" content="ADI SHOP — балалар киімі | Атакент">
+<meta property="og:description" content="Әр киімнің видеошолуы бар. Kaspi Red · Рассрочка · WhatsApp арқылы тапсырыс.">
+<meta property="og:image" content="img/og.jpg">
+<meta name="theme-color" content="#F6F2EC">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161412'/%3E%3Ctext x='32' y='42' font-family='Georgia' font-size='26' fill='%23F6F2EC' text-anchor='middle'%3EADI%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="ann cap"><div id="ann"></div></div>
+
+<header class="hdr" id="hdr">
+  <div class="wrap">
+    <nav class="nav cap"><a class="ul" href="#catalog" data-t="nCat"></a><a class="ul" href="#stories" data-t="nVideo"></a><a class="ul" href="#visit" data-t="nVisit"></a></nav>
+    <a class="logo" href="#top"><b>ADI</b><small>KIDS · ATAKENT</small></a>
+    <div class="right">
+      <div class="lang"><button data-l="kk">ҚАЗ</button><i>/</i><button data-l="ru">РУС</button></div>
+      <button class="ico" id="accBtn" aria-label="account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><em id="accDot"></em></button>
+      <button class="ico" id="favBtn" aria-label="favorites"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><i id="favCnt">0</i></button>
+      <button class="cartbtn cap" id="cartBtn"><svg class="bag" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span data-t="cart"></span><i id="cnt">0</i></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" style="padding:0">
+  <div class="txt">
+    <span class="cap" style="color:var(--stone)" data-t="season"></span>
+    <div>
+      <h1 class="serif"><span class="l"><span data-t="h1a"></span></span><span class="l"><span><em data-t="h1b"></em></span></span><span class="l"><span data-t="h1c"></span></span></h1>
+      <p data-t="heroP"></p>
+      <div class="ctas"><a class="btn d" href="#catalog" data-t="toCatalog"></a><a class="btn o" href="#stories" data-t="toVideo"></a></div>
+    </div>
+    <div class="meta"><div class="count" id="count"></div><div class="bar"><b id="bar"></b></div></div>
+  </div>
+  <div class="pic" id="pic"></div>
+</section>
+
+<div class="strip" id="strip"></div>
+
+<section id="stories" class="stories-sec">
+  <div class="wrap">
+    <div class="sh rv"><div><span class="cap" data-t="svK"></span><h2 class="serif" data-t="svH"></h2></div><p data-t="svP"></p></div>
+    <div class="stories" id="storyRow"></div>
+  </div>
+</section>
+
+<section id="cats" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sh rv"><div><span class="cap" data-t="catsK"></span><h2 class="serif" data-t="catsH"></h2></div><p data-t="catsP"></p></div>
+    <div class="cats" id="catGrid"></div>
+  </div>
+</section>
+
+<div class="band"><div id="band"></div></div>
+
+<section id="catalog">
+  <div class="wrap">
+    <div class="sh rv"><div><span class="cap" data-t="catK"></span><h2 class="serif" data-t="catH"></h2></div><p><button class="ul cap" id="sizeOpen" data-t="sizeTable"></button></p></div>
+    <div class="filter" id="filter">
+      <div class="tabs" id="tabs"></div>
+      <div class="fr"><div class="chips" id="chips"></div><span class="found" id="found"></span><button class="reset ul" id="reset" data-t="reset"></button></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <div class="sh rv"><div><span class="cap" data-t="howK"></span><h2 class="serif" data-t="howH"></h2></div></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sh rv"><div><span class="cap" data-t="whyK"></span><h2 class="serif" data-t="whyH"></h2></div></div>
+    <div class="why" id="why"></div>
+  </div>
+</section>
+
+<section id="visit" style="padding-top:0">
+  <div class="wrap">
+    <div class="visit rv">
+      <div class="im"><img src="img/store.jpg" alt="" loading="lazy"></div>
+      <div class="t">
+        <span class="cap" style="color:var(--stone)" data-t="visitK"></span>
+        <h3 class="serif" data-t="visitH"></h3>
+        <dl>
+          <div><dt data-t="aAddr"></dt><dd data-t="addrTxt"></dd></div>
+          <div><dt data-t="aTime"></dt><dd>09:00 — 18:00</dd></div>
+          <div><dt data-t="aPhone"></dt><dd><a href="tel:+77785968950">+7 778 596 89 50</a></dd></div>
+        </dl>
+        <div class="ctas" style="margin-top:34px"><a class="btn d waLink" href="#">WhatsApp</a><a class="btn o" href="https://2gis.kz/search/%D0%90%D1%82%D0%B0%D0%BA%D0%B5%D0%BD%D1%82" target="_blank" rel="noopener" data-t="route"></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><a class="logo" href="#top"><b>ADI</b><small>KIDS · ATAKENT</small></a><span data-t="foot"></span><a class="ul" href="https://www.instagram.com/adi_shop_atakent/" target="_blank" rel="noopener">Instagram @adi_shop_atakent</a></div></footer>
+
+<a class="fwa waLink" href="#" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 .9c.3.1.4.2.5.3.1.2.1.7-.1 1.3z"/></svg><span>WhatsApp</span></a>
+
+<div class="ov" id="ov"></div>
+
+<!-- PRODUCT PAGE -->
+<div class="pp" id="pp" role="dialog" aria-modal="true">
+  <div class="pp-top"><button class="back cap" id="ppBack"><span>←</span> <b data-t="back"></b></button><div class="pp-acts"><button class="ico" id="ppShare" aria-label="share"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button><button class="ico" id="ppFav" aria-label="favorite"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button></div></div>
+  <div class="pp-scroll" id="ppScroll">
+    <div class="pp-main">
+      <div class="vbox" id="vbox">
+        <video id="ppVid" playsinline muted loop preload="metadata"></video>
+        <div class="vlabel cap"><span class="rec"></span><span data-t="vReview"></span></div>
+        <button class="snd" id="snd" aria-label="sound"></button>
+        <button class="vplay" id="vplay" aria-label="play"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></button>
+        <div class="vprog"><b id="vprog"></b></div>
+        <div class="bdg" id="ppB"></div>
+      </div>
+      <div class="pp-info">
+        <div class="age" id="ppAge"></div>
+        <h1 class="serif" id="ppName"></h1>
+        <div class="pp-pr"><div id="ppPrice"></div><button class="stars-link" id="ppStars"></button></div>
+        <div class="stock" id="ppStock"></div>
+        <div class="row"><span class="cap" data-t="chooseSize"></span><button class="ul" id="ppSizeTbl" data-t="sizeTable"></button></div>
+        <div class="sizes" id="ppSizes"></div>
+        <div class="row"><span class="cap" data-t="qty"></span></div>
+        <div class="qty"><button id="qm">−</button><span id="qv">1</span><button id="qp">+</button></div>
+        <div class="acts" id="ppActs">
+          <button class="btn d" id="addCart" data-t="addCart"></button>
+          <a class="btn wa" id="buyNow" href="#" target="_blank" rel="noopener" data-t="buyNow"></a>
+        </div>
+        <div class="kaspi"><b>KASPI RED</b><span data-t="kaspiNote"></span></div>
+        <div class="perks" id="perks"></div>
+        <div class="desc"><span class="cap" data-t="aboutK"></span><p id="ppDesc"></p></div>
+      </div>
+    </div>
+
+    <div class="pp-sec" id="relSec">
+      <div class="sh"><div><span class="cap" data-t="relK"></span><h2 class="serif" data-t="relH"></h2></div></div>
+      <div class="rel" id="rel"></div>
+    </div>
+
+    <div class="pp-sec" id="revSec">
+      <div class="sh"><div><span class="cap" data-t="revK"></span><h2 class="serif" data-t="revH"></h2></div><button class="btn o" id="revBtn" data-t="revWrite"></button></div>
+      <div class="rev-sum" id="revSum"></div>
+      <div class="revs" id="revs"></div>
+    </div>
+  </div>
+  <div class="pp-bar" id="ppBar"><div><small id="barName"></small><b id="barPrice"></b></div><button class="btn d" id="barBuy" data-t="addCart"></button></div>
+</div>
+
+<!-- STORY VIEWER -->
+<div class="sv" id="sv">
+  <div class="sv-in">
+    <div class="sv-prog" id="svProg"></div>
+    <div class="sv-head"><img id="svAva" alt=""><div><b id="svName"></b><small>adi_shop_atakent</small></div><button class="sv-snd" id="svSnd"></button><button class="sv-x" id="svX">×</button></div>
+    <video id="svVid" playsinline muted preload="auto"></video>
+    <button class="sv-nav l" id="svPrev" aria-label="prev"></button><button class="sv-nav r" id="svNext" aria-label="next"></button>
+    <button class="sv-cta" id="svCta"></button>
+  </div>
+</div>
+
+<aside class="sheet dr" id="dr">
+  <header><h3 class="serif" id="drH"></h3><button class="x" data-close>×</button></header>
+  <div class="items" id="items"></div>
+  <div class="drf" id="drf">
+    <div class="tot"><span class="cap" data-t="total"></span><b id="tot"></b></div>
+    <div class="note" id="totNote"></div>
+    <input id="cname" data-ph="namePh">
+    <a class="btn wa" id="sendWa" href="#" target="_blank" rel="noopener" data-t="sendWa"></a>
+  </div>
+</aside>
+
+<div class="sheet st" id="st">
+  <button class="x" data-close>×</button>
+  <h3 class="serif" data-t="sizeTable"></h3>
+  <table id="stTable"></table>
+  <p class="note" style="margin-top:14px" data-t="sizeNote"></p>
+</div>
+
+<div class="sheet md" id="auth">
+  <button class="x" data-close>×</button>
+  <div id="authBody"></div>
+</div>
+
+<div class="sheet md" id="revForm">
+  <button class="x" data-close>×</button>
+  <h3 class="serif" data-t="revWrite"></h3>
+  <p class="note" id="rfFor"></p>
+  <div class="rate" id="rfRate"></div>
+  <textarea id="rfText" rows="4" data-ph="revPh"></textarea>
+  <label class="upl"><input type="file" id="rfFiles" accept="image/*" multiple hidden><span>＋</span><b data-t="revPhotos"></b></label>
+  <div class="thumbs" id="rfThumbs"></div>
+  <label class="chk"><input type="checkbox" id="rfAgree"><span data-t="revAgree"></span></label>
+  <button class="btn d" id="rfSend" data-t="revSend"></button>
+</div>
+
+<div class="lb" id="lb"><img id="lbImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
