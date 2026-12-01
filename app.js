@@ -11,6 +11,8 @@ const T={
  catK:'Каталог',catH:'Барлық <em>киімдер</em>',sizeTable:'Размер кестесі',reset:'Тазалау',empty:'Ештеңе табылмады',emptyS:'Басқа сүзгіні таңдап көріңіз',found:n=>`${n} тауар`,
  all:'Барлығы',girl:'Қыздарға',boy:'Ұлдарға',baby:'Сәбилерге',teen:'Жасөспірім',onlySale:'Жеңілдік',onlyFav:'Таңдаулы',
  types:{troika:'Тройка',dvoika:'Двойка',jacket:'Сырт киім',dress:'Көйлек',set:'Жиынтық',pants:'Шалбар'},
+ colors:{white:'Ақ',beige:'Беж',brown:'Қоңыр',grey:'Сұр',black:'Қара',pink:'Қызғылт',red:'Қызыл',blue:'Көк',green:'Жасыл',yellow:'Сары',purple:'Күлгін',multi:'Түрлі түсті'},
+ seasons:{warm:'Жылы',demi:'Демисезон',summer:'Жазғы',all:'Маусымсыз'},searchPh:'Іздеу: атауы, түсі, №',
  ask:'Бағасын сұраңыз',years:'жас',addQ:'Көру',left:n=>`Соңғы ${n} дана қалды`,inStock:n=>`Қоймада бар: ${n} дана`,soldOut:'Уақытша жоқ',soldOutBtn:'Келгенде хабарлау',
  back:'Каталог',vReview:'Видеошолу',chooseSize:'Размер',qty:'Саны',kaspiNote:'Kaspi Red немесе рассрочкамен бөліп төлеуге болады',addCart:'Себетке салу',buyNow:'WhatsApp арқылы тапсырыс',
  perks:[['Қазақстан бойынша жеткізу','Атакенттен тез арада жібереміз'],['Размер келмесе — ауыстырамыз','Тауар белгісі сақталса'],['Тапсырыс WhatsApp-та','Менеджер размерді нақтылап береді']],
@@ -34,6 +36,8 @@ const T={
  catK:'Каталог',catH:'Вся <em>одежда</em>',sizeTable:'Таблица размеров',reset:'Сбросить',empty:'Ничего не найдено',emptyS:'Попробуйте другой фильтр',found:n=>`${n} товаров`,
  all:'Все',girl:'Девочкам',boy:'Мальчикам',baby:'Малышам',teen:'Подросткам',onlySale:'Скидки',onlyFav:'Избранное',
  types:{troika:'Тройка',dvoika:'Двойка',jacket:'Верхняя одежда',dress:'Платье',set:'Комплект',pants:'Штаны'},
+ colors:{white:'Белый',beige:'Бежевый',brown:'Коричневый',grey:'Серый',black:'Чёрный',pink:'Розовый',red:'Красный',blue:'Синий',green:'Зелёный',yellow:'Жёлтый',purple:'Фиолетовый',multi:'Разноцветный'},
+ seasons:{warm:'Тёплое',demi:'Демисезон',summer:'Летнее',all:'Всесезон'},searchPh:'Поиск: название, цвет, №',
  ask:'Цена по запросу',years:'лет',addQ:'Смотреть',left:n=>`Осталось всего ${n} шт`,inStock:n=>`В наличии: ${n} шт`,soldOut:'Временно нет',soldOutBtn:'Сообщить о поступлении',
  back:'Каталог',vReview:'Видеообзор',chooseSize:'Размер',qty:'Количество',kaspiNote:'Можно оплатить через Kaspi Red или в рассрочку',addCart:'В корзину',buyNow:'Заказать в WhatsApp',
  perks:[['Доставка по Казахстану','Быстро отправляем из Атакента'],['Не подошёл размер — обменяем','Если сохранена бирка'],['Заказ через WhatsApp','Менеджер поможет с размером']],
@@ -52,6 +56,12 @@ const T={
  msgHi:'Здравствуйте! Заказ с сайта ADI SHOP:',msgSize:'Размер',msgQty:'шт',msgTotal:'Итого',msgName:'Имя',msgOne:'Здравствуйте! Хочу заказать:',msgAsk:'подскажите цену',msgWait:'Здравствуйте! Сообщите, пожалуйста, когда появится:',waHi:'Здравствуйте! Пишу с сайта.',models:'моделей',more:'Подробнее'}
 };
 const AGES={a0:'0–1',a1:'1–4',a4:'4–8',a8:'8–12',a12:'12–16'};
+const CHEX={white:'#fff',beige:'#E6D6BC',brown:'#8A5A3B',grey:'#9C9A97',black:'#1A1918',pink:'#F0B6C4',red:'#B3302E',blue:'#3F6FB5',green:'#4F8A5B',yellow:'#EFCB45',purple:'#8A62B5',multi:'conic-gradient(#E85D75,#EFCB45,#4F8A5B,#3F6FB5,#8A62B5,#E85D75)'};
+const SEAS=['warm','demi','summer'];
+const pno=p=>String(parseInt(p.id,10));
+const fold=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[әғқңөұүһі]/g,c=>({'ә':'а','ғ':'г','қ':'к','ң':'н','ө':'о','ұ':'у','ү':'у','һ':'х','і':'и'})[c]);
+function hay(p){if(p._h)return p._h;const g=(o,k)=>k?[T.kk[o]?.[k],T.ru[o]?.[k]]:[];return p._h=fold([p.n.kk,p.n.ru,p.tags,...g('colors',p.color),...g('seasons',p.season),...g('types',p.type),T.kk[p.who],T.ru[p.who],'№'+pno(p)].filter(Boolean).join(' '))}
+function qmatch(p,q){const w=fold(q).replace(/[№#]/g,' ').split(/[\s,]+/).filter(Boolean);if(!w.length)return true;const h=hay(p);return w.every(x=>/^\d+$/.test(x)?pno(p)===String(+x):h.includes(x.length>4?x.slice(0,x.length-2):x))}
 const BL={kk:{hit:'Хит',sale:'Sale',new:'Жаңа'},ru:{hit:'Хит',sale:'Sale',new:'Новинка'}};
 const ICO={
  play:'<svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>',
@@ -70,7 +80,7 @@ let L=LS.get('adi_l','kk');if(!T[L])L='kk';
 let P=[],PM={};
 let cart=LS.get('adi_c3',[]),favs=LS.get('adi_f',[]),seen=LS.get('adi_seen',[]);
 let user=null;
-const st={who:'all',age:'all',type:'all',sale:false,fav:false};
+const st={who:'all',age:'all',type:'all',color:'all',season:'all',q:'',sale:false,fav:false};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const t=k=>T[L][k];
 const fmt=n=>n.toLocaleString('ru-RU').replace(/\s/g,' ')+' ₸';
@@ -98,7 +108,7 @@ async function load(){
           d:{kk:r.desc_kk||b.d?.kk||'',ru:r.desc_ru||r.desc_kk||b.d?.ru||''},
           who:r.who||b.who||'uni',ages:r.ages||b.ages||['a4'],type:r.type||b.type||'set',
           price:r.price??b.price,old:r.old_price??b.old,b:r.badges||b.b||[],sizes:r.sizes||b.sizes||[],sz:r.size_unit||b.sz||'y',
-          stock:r.stock??b.stock,sbs:r.stock_by_size||null,photos:r.photos||[],img:r.image_url||b.img,video:r.video_url||b.video||(b.id?undefined:null),preview:r.preview_url||r.video_url||b.preview,promo:r.promo||b.promo}});
+          color:r.color||null,season:r.season||null,tags:r.tags||'',stock:r.stock??b.stock,sbs:r.stock_by_size||null,photos:r.photos||[],img:r.image_url||b.img,video:r.video_url||b.video||(b.id?undefined:null),preview:r.preview_url||r.video_url||b.preview,promo:r.promo||b.promo}});
       }
     }catch(e){console.warn(e)}
   }
@@ -147,14 +157,14 @@ const CATS=[{k:'girl',f:{who:'girl'}},{k:'boy',f:{who:'boy'}},{k:'baby',f:{who:'
 function cats(){
   $('#catGrid').innerHTML=CATS.map((c,i)=>{const f={who:'all',age:'all',type:'all',sale:false,fav:false,...c.f};const list=P.filter(p=>match(p,f));const pic=(list.find(p=>p.b.includes('hit'))||list[0]);const nm=t(c.k)||t('types')[c.k];
     return pic?`<button class="cat rvi rv d${i%6}" data-i="${i}"><div class="im"><img src="${img(pic)}" alt="" loading="lazy"></div><div class="n"><b>${nm}</b><small>${list.length} ${t('models')}</small></div></button>`:''}).join('');
-  $$('.cat').forEach(b=>b.onclick=()=>{const c=CATS[b.dataset.i];Object.assign(st,{who:'all',age:'all',type:'all',sale:false,fav:false},c.f);filters();apply();$('#catalog').scrollIntoView({behavior:'smooth'})});
+  $$('.cat').forEach(b=>b.onclick=()=>{const c=CATS[b.dataset.i];Object.assign(st,{who:'all',age:'all',type:'all',color:'all',season:'all',q:'',sale:false,fav:false},c.f);filters();apply();$('#catalog').scrollIntoView({behavior:'smooth'})});
 }
 
 /* cards */
 function priceHtml(p){return `<div class="pr">${p.price?(p.old?`<span class="now">${fmt(p.price)}</span><s>${fmt(p.old)}</s>`:fmt(p.price)):`<span class="ask">${t('ask')}</span>`}</div>`}
 function badges(p){const s=stockOf(p);let h=p.b.map(b=>`<span class="${b}">${b==='sale'&&p.old?'−'+Math.round((1-p.price/p.old)*100)+'%':BL[L][b]}</span>`).join('');if(p.promo)h+=`<span class="promo">${esc(p.promo)}</span>`;return h}
 function leftHtml(p){const s=stockOf(p);if(s===null)return'';if(s<=0)return`<div class="left out">${t('soldOut')}</div>`;if(s<=3)return`<div class="left">${t('left')(s)}</div>`;return''}
-function cardHtml(p,small){const s=stockOf(p);return `<a class="card${s===0?' soldout':''}" href="#p/${p.id}" data-id="${p.id}"><div class="ph"><img src="${img(p)}" alt="${esc(name(p))}" loading="lazy">${vid(p)?`<span class="vtag">${ICO.play}</span>`:''}<div class="bdg">${badges(p)}</div><button class="fav${favs.includes(p.id)?' on':''}" data-fav="${p.id}" aria-label="fav">${ICO.heart}</button><span class="add">${t('addQ')}</span></div><div class="info"><div class="t"><h4>${esc(name(p))}</h4>${priceHtml(p)}</div><div class="age">${ageR(p)} ${t('years')} · ${t('types')[p.type]||''}</div>${leftHtml(p)}</div></a>`}
+function cardHtml(p,small){const s=stockOf(p);return `<a class="card${s===0?' soldout':''}" href="#p/${p.id}" data-id="${p.id}"><div class="ph"><img src="${img(p)}" alt="${esc(name(p))}" loading="lazy">${vid(p)?`<span class="vtag">${ICO.play}</span>`:''}<div class="bdg">${badges(p)}</div><button class="fav${favs.includes(p.id)?' on':''}" data-fav="${p.id}" aria-label="fav">${ICO.heart}</button><span class="add">${t('addQ')}</span></div><div class="info"><div class="t"><h4>${esc(name(p))}</h4>${priceHtml(p)}</div><div class="age">${ageR(p)} ${t('years')} · ${t('types')[p.type]||''}<span class="no">№${pno(p)}</span></div>${leftHtml(p)}</div></a>`}
 function bindCards(root){
   root.querySelectorAll('.card').forEach(c=>{
     c.onclick=e=>{if(e.target.closest('[data-fav]'))return;e.preventDefault();go(c.dataset.id)};
@@ -179,13 +189,15 @@ function mobilePreview(){
 }
 function match(p,s){
   const w=s.who==='all'||(s.who==='teen'?isTeen(p):s.who==='baby'?(p.who==='baby'||p.ages.includes('a0')):(p.who===s.who||p.who==='uni'));
-  return w&&(s.age==='all'||p.ages.includes(s.age))&&(s.type==='all'||p.type===s.type)&&(!s.sale||p.b.includes('sale'))&&(!s.fav||favs.includes(p.id))}
+  return w&&(s.age==='all'||p.ages.includes(s.age))&&(s.type==='all'||p.type===s.type)&&(!s.color||s.color==='all'||p.color===s.color)&&(!s.season||s.season==='all'||p.season===s.season||p.season==='all')&&(!s.q||qmatch(p,s.q))&&(!s.sale||p.b.includes('sale'))&&(!s.fav||favs.includes(p.id))}
 function filters(){
   const cnt=w=>P.filter(p=>match(p,{...st,who:w})).length;
   $('#tabs').innerHTML=['all','girl','boy','baby','teen'].map(w=>`<button class="tab${st.who===w?' on':''}" data-w="${w}">${t(w)}<sup>${cnt(w)}</sup></button>`).join('');
   $$('.tab').forEach(b=>b.onclick=()=>{st.who=b.dataset.w;filters();apply()});
   const types=[...new Set(P.map(p=>p.type))];
-  $('#chips').innerHTML=Object.entries(AGES).map(([k,v])=>`<button class="chip${st.age===k?' on':''}" data-k="age" data-v="${k}">${v} ${t('years')}</button>`).join('')+'<span class="sep"></span>'+types.map(k=>`<button class="chip${st.type===k?' on':''}" data-k="type" data-v="${k}">${t('types')[k]||k}</button>`).join('')+'<span class="sep"></span>'+`<button class="chip sale${st.sale?' on':''}" id="saleChip">${t('onlySale')}</button>`+(favs.length?`<button class="chip${st.fav?' on':''}" id="favChip">♡ ${t('onlyFav')}</button>`:'');
+  const cols=Object.keys(CHEX).filter(k=>P.some(p=>p.color===k)),seas=SEAS.filter(k=>P.some(p=>p.season===k));
+  const qi=$('#q');if(qi){qi.placeholder=t('searchPh');if(qi.value!==st.q)qi.value=st.q}
+  $('#chips').innerHTML=Object.entries(AGES).map(([k,v])=>`<button class="chip${st.age===k?' on':''}" data-k="age" data-v="${k}">${v} ${t('years')}</button>`).join('')+'<span class="sep"></span>'+types.map(k=>`<button class="chip${st.type===k?' on':''}" data-k="type" data-v="${k}">${t('types')[k]||k}</button>`).join('')+'<span class="sep"></span>'+(cols.length>1?cols.map(k=>`<button class="chip${st.color===k?' on':''}" data-k="color" data-v="${k}"><i class="dot" style="background:${CHEX[k]}"></i>${t('colors')[k]}</button>`).join('')+'<span class="sep"></span>':'')+(seas.length>1?seas.map(k=>`<button class="chip${st.season===k?' on':''}" data-k="season" data-v="${k}">${t('seasons')[k]}</button>`).join('')+'<span class="sep"></span>':'')+`<button class="chip sale${st.sale?' on':''}" id="saleChip">${t('onlySale')}</button>`+(favs.length?`<button class="chip${st.fav?' on':''}" id="favChip">♡ ${t('onlyFav')}</button>`:'');
   $$('.chip[data-k]').forEach(c=>c.onclick=()=>{const k=c.dataset.k;st[k]=st[k]===c.dataset.v?'all':c.dataset.v;filters();apply()});
   $('#saleChip').onclick=()=>{st.sale=!st.sale;filters();apply()};
   const fc=$('#favChip');if(fc)fc.onclick=()=>{st.fav=!st.fav;filters();apply()};
@@ -194,9 +206,11 @@ function apply(){
   let n=0,k=0;
   $$('#grid .card').forEach(c=>{if(match(PM[c.dataset.id],st)){n++;c.classList.remove('hide','pop');void c.offsetWidth;c.style.animationDelay=Math.min(k++,8)*50+'ms';c.classList.add('pop')}else c.classList.add('hide')});
   $('#found').textContent=t('found')(n);$('#empty').style.display=n?'none':'block';
-  $('#reset').style.visibility=(st.who+st.age+st.type==='allallall'&&!st.sale&&!st.fav)?'hidden':'visible';
+  $('#reset').style.visibility=(st.who+st.age+st.type+st.color+st.season==='allallallallall'&&!st.q&&!st.sale&&!st.fav)?'hidden':'visible';
 }
-$('#reset').onclick=()=>{Object.assign(st,{who:'all',age:'all',type:'all',sale:false,fav:false});filters();apply()};
+$('#reset').onclick=()=>{Object.assign(st,{who:'all',age:'all',type:'all',color:'all',season:'all',q:'',sale:false,fav:false});filters();apply()};
+let qT;$('#q').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{st.q=e.target.value.trim();filters();apply()},140)};
+$('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();$('#grid').scrollIntoView({behavior:'smooth',block:'start'})}};
 
 /* favorites */
 function toggleFav(id){const i=favs.indexOf(id);i>=0?favs.splice(i,1):(favs.push(id),toast(t('favAdd')));LS.set('adi_f',favs);
@@ -223,7 +237,7 @@ function openProduct(p){
 function fillProduct(p,keep){
   $('#ppB').innerHTML=badges(p);
   $('#ppName').textContent=name(p);
-  $('#ppAge').textContent=ageR(p)+' '+t('years')+' · '+(t('types')[p.type]||'');
+  $('#ppAge').innerHTML=esc(ageR(p)+' '+t('years')+' · '+(t('types')[p.type]||''))+`<span class="no">№${pno(p)}</span>`;
   $('#ppPrice').innerHTML=priceHtml(p);
   $('#ppDesc').textContent=p.d?.[L]||p.d?.kk||'';
   $('#ppFav').classList.toggle('on',favs.includes(p.id));
@@ -266,9 +280,9 @@ function related(p){
 function closeProduct(){cur=null;V.pause();V.removeAttribute('src');V.load();$('#pp').classList.remove('open');$('#ppBar').classList.remove('on');if(!$('.sheet.open'))document.body.style.overflow=''}
 $('#ppBack').onclick=()=>{if(window._inapp){window._inapp=false;history.back()}else{history.replaceState(null,'',location.pathname+location.search);closeProduct();$('#catalog').scrollIntoView()}};
 addEventListener('hashchange',route);
-function lineTxt(p,s,qq){return `• ${name(p)} — ${t('msgSize')}: ${s} — ${qq} ${t('msgQty')}${p.price?' — '+fmt(p.price*qq):' ('+t('msgAsk')+')'}`}
+function lineTxt(p,s,qq){return `• №${pno(p)} ${name(p)} — ${t('msgSize')}: ${s} — ${qq} ${t('msgQty')}${p.price?' — '+fmt(p.price*qq):' ('+t('msgAsk')+')'}`}
 function pageUrl(p){return location.href.split('#')[0]+'#p/'+p.id}
-function buyLink(){const s=stockOf(cur);$('#buyNow').href=(s!==null&&s<=0)?wa(`${t('msgWait')}\n${name(cur)}\n${pageUrl(cur)}`):wa(`${t('msgOne')}\n${lineTxt(cur,size||'?',q)}\n${pageUrl(cur)}`)}
+function buyLink(){const s=stockOf(cur);$('#buyNow').href=(s!==null&&s<=0)?wa(`${t('msgWait')}\n№${pno(cur)} ${name(cur)}\n${pageUrl(cur)}`):wa(`${t('msgOne')}\n${lineTxt(cur,size||'?',q)}\n${pageUrl(cur)}`)}
 $('#qm').onclick=()=>{q=Math.max(1,q-1);$('#qv').textContent=q;buyLink()};
 $('#qp').onclick=()=>{const s=cur.sbs&&sizeRaw!=null?(cur.sbs[sizeRaw]??0):stockOf(cur);q=Math.min(s&&s>0?s:20,q+1);$('#qv').textContent=q;buyLink()};
 function needSize(e){if(!size){e&&e.preventDefault();const z=$('#ppSizes');z.classList.remove('shake');void z.offsetWidth;z.classList.add('shake');z.scrollIntoView({block:'center',behavior:'smooth'});toast(t('pickSize'));return true}}
