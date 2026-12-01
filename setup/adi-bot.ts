@@ -191,6 +191,20 @@ async function allProducts() { const { data } = await sb.from("products").select
 
 /* ================= product model ================= */
 const P_TYPES = ["troika", "dvoika", "jacket", "dress", "set", "pants"];
+const COLORS = ["white", "beige", "brown", "grey", "black", "pink", "red", "blue", "green", "yellow", "purple", "multi"];
+const SEASONS = ["warm", "demi", "summer", "all"];
+const COLOR_L = {
+  ru: { white: "белый", beige: "бежевый", brown: "коричневый", grey: "серый", black: "чёрный", pink: "розовый", red: "красный", blue: "синий", green: "зелёный", yellow: "жёлтый", purple: "фиолетовый", multi: "разноцветный" },
+  kk: { white: "ақ", beige: "бежевый", brown: "қоңыр", grey: "сұр", black: "қара", pink: "қызғылт", red: "қызыл", blue: "көк", green: "жасыл", yellow: "сары", purple: "күлгін", multi: "түрлі түсті" },
+};
+const SEASON_L = { ru: { warm: "тёплое", demi: "демисезон", summer: "летнее", all: "всесезон" }, kk: { warm: "жылы", demi: "демисезон", summer: "жазғы", all: "маусымсыз" } };
+const SEASON_I = { warm: "❄️", demi: "🍂", summer: "☀️", all: "🔄" };
+const pnum = (p) => String(parseInt(p.id, 10));
+function matchNum(text) {
+  const s = " " + text.toLowerCase() + " ";
+  const m = s.match(/(?:№|#|n°)\s*(\d{1,3})/) || s.match(/\s(?:номер|нөмір)\S*\s*(\d{1,3})(?=\s)/) || s.match(/\s(\d{1,3})\s*-?\s*(?:ші|шы|нөмір\S*|номер\S*)(?=\s)/);
+  return m ? { n: +m[1], raw: m[0] } : null;
+}
 function agesFromSizes(sizes, unit) {
   const s = new Set();
   for (const z of sizes || []) {
@@ -236,6 +250,9 @@ function normP(p) {
   delete p.stock_total;
   p.name_kk = (p.name_kk || p.name_ru || "").trim(); p.name_ru = (p.name_ru || p.name_kk || "").trim();
   p.promo = p.promo ? String(p.promo).slice(0, 20) : null;
+  p.color = COLORS.includes(p.color) ? p.color : null;
+  p.season = SEASONS.includes(p.season) ? p.season : null;
+  p.tags = p.tags ? String(p.tags).toLowerCase().replace(/[,;]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 240) || null : null;
   return p;
 }
 const pName = (p, L) => (L === "kk" ? p.name_kk || p.name_ru : p.name_ru || p.name_kk) || "—";
@@ -256,11 +273,12 @@ function stockLine(p, L) {
 function cardText(p, L, o = {}) {
   const t = T[L], other = L === "kk" ? p.name_ru : p.name_kk;
   const lines = [];
-  lines.push(o.draft ? t.draft : (p.hidden ? t.hiddenMark : `🌐 ${p.id}`));
+  lines.push(o.draft ? t.draft : (p.hidden ? `${t.hiddenMark} · №${pnum(p)}` : `🌐 №${pnum(p)}`));
   lines.push(`<b>${esc(pName(p, L))}</b>` + (other && other !== pName(p, L) ? `\n<i>${esc(other)}</i>` : ""));
   lines.push(p.price ? `💰 <b>${money(p.price)}</b>` + (p.old_price ? ` <s>${money(p.old_price)}</s> −${Math.round((1 - p.price / p.old_price) * 100)}%` : "") : `💰 ${t.ask}`);
   const ages = p.ages || agesFromSizes(p.sizes, p.size_unit);
   lines.push(`👤 ${WHO[L][p.who] || p.who} · ${TYPES[L][p.type] || p.type} · ${ageRange(ages)} ${t.years}`);
+  if (p.color || p.season) lines.push([p.color ? `🎨 ${COLOR_L[L][p.color]}` : "", p.season ? `${SEASON_I[p.season]} ${SEASON_L[L][p.season]}` : ""].filter(Boolean).join(" · "));
   lines.push(stockLine(p, L));
   const b = (p.badges || []).map((x) => BDG[L][x]).join(", ");
   if (b || p.promo) lines.push(`🔥 ${b}${p.promo ? (b ? " · " : "") + "🎁 " + esc(p.promo) : ""}`);
@@ -317,12 +335,13 @@ const PRODUCT_SCHEMA = S("OBJECT", {
     size_unit: S("STRING", { enum: ["cm", "y", "eu", "m"] }), sizes: S("ARRAY", { items: S("STRING") }),
     stock_by_size: S("ARRAY", { items: S("OBJECT", { properties: { size: S("STRING"), qty: S("INTEGER") }, required: ["size", "qty"] }) }),
     stock_total: S("INTEGER", { nullable: true }), promo: S("STRING", { nullable: true }),
+    color: S("STRING", { enum: COLORS }), season: S("STRING", { enum: SEASONS }), tags: S("STRING"),
     questions: S("ARRAY", { items: S("OBJECT", { properties: {
       q_ru: S("STRING"), q_kk: S("STRING"),
       options: S("ARRAY", { items: S("OBJECT", { properties: { label_ru: S("STRING"), label_kk: S("STRING"), patch_json: S("STRING") }, required: ["label_ru", "label_kk", "patch_json"] }) }),
     }, required: ["q_ru", "q_kk", "options"] }) }),
   },
-  required: ["name_kk", "name_ru", "desc_kk", "desc_ru", "who", "type", "price", "old_price", "badges", "size_unit", "sizes", "stock_by_size", "stock_total", "promo", "questions"],
+  required: ["name_kk", "name_ru", "desc_kk", "desc_ru", "who", "type", "price", "old_price", "badges", "size_unit", "sizes", "stock_by_size", "stock_total", "promo", "color", "season", "tags", "questions"],
 });
 const PRODUCT_SYS = `You are the product-entry assistant of ADI SHOP, a kids' clothing shop in Atakent, Kazakhstan (Turkish luxury-quality clothes, ages 0–16). The owner sends product photos (and video thumbnails) plus a free-form description in Kazakh, Russian or a mix — often a transcribed voice message, so expect typos and spoken numbers. Build a product card.
 
@@ -339,16 +358,21 @@ Fields:
 - stock_by_size: [{size, qty}] for every size when quantities are known. "по 2", "әрқайсысы 2", "бәрінен 2-ден" → qty 2 for each size. Otherwise [].
 - stock_total: total count when given without a per-size split, else null.
 - promo: short promo label like "1+1", else null.
+- color: dominant colour of the clothes in the photos: white | beige (also cream, milk) | brown | grey | black | pink | red (also burgundy) | blue (also navy, light blue) | green | yellow | purple | multi (several colours, none dominant).
+- season: warm (fleece-lined, insulated, winter jackets, thick knit) | demi (spring/autumn: light jackets, cardigans, ordinary tracksuits and sets) | summer (thin, short sleeves, summer dresses) | all (fits any season, e.g. a festive dress).
+- tags: 6–14 lowercase search keywords in BOTH Russian and Kazakh separated by spaces: colour words, the pieces of the set (кардиган, юбка, худи, жилетка, брюки…), fabric/texture only if clearly visible or said (твид, начёс, трикотаж), style. Do not repeat words of the name.
+- Names must be distinct: if EXISTING CATALOG NAMES are given and your name equals or is confusingly close to one of them, append a short visible distinguishing detail after an em dash — colour and/or the key piece. Example: "Тёплая двойка — серая, с кардиганом" / "Жылы двойка — сұр, кардиганмен".
 - questions: ONLY for important things that are genuinely ambiguous or missing — max 3. Typical: a bare number whose meaning is unclear ("300" — price or quantity?), price not mentioned, sizes not mentioned, counts unclear. Each: q_ru, q_kk (short, friendly, correct Kazakh) and 2–4 options; each option has label_ru, label_kk (very short button text) and patch_json — a JSON object string with the product fields to set, e.g. {"price":300} or {"stock_by_size":[{"size":"110","qty":3}]} or {"price":null}. Never ask about what you can see or infer confidently. Do not ask about descriptions or names.
 
-If a CURRENT PRODUCT JSON is provided, apply the new instruction to it and return the FULL updated product, keeping every other field unchanged (still translate name/desc into the other language if only one changed). Questions in that case only if the instruction itself is ambiguous.`;
+If a CURRENT PRODUCT JSON is provided, apply the new instruction to it and return the FULL updated product, keeping every other field unchanged (keep the name unless the instruction changes it; fill color/season/tags if they are empty) (still translate name/desc into the other language if only one changed). Questions in that case only if the instruction itself is ambiguous.`;
 
-async function aiProduct({ images = [], texts = [], current = null, hint = "" }) {
+async function aiProduct({ images = [], texts = [], current = null, hint = "", existing = "" }) {
   const parts = [];
   for (const im of images.slice(0, 4)) parts.push({ inline_data: { mime_type: "image/jpeg", data: im } });
   let t = "";
   if (current) t += "CURRENT PRODUCT JSON:\n" + JSON.stringify(current) + "\n\n";
   if (hint) t += "FOCUS: " + hint + "\n\n";
+  if (existing) t += "EXISTING CATALOG NAMES (ru / kk):\n" + existing + "\n\n";
   t += (current ? "INSTRUCTION:\n" : "OWNER'S DESCRIPTION:\n") + (texts.filter(Boolean).join("\n") || "(no text — use only the photos; ask for price and sizes)");
   parts.push({ text: t });
   const r = await gemini(parts, { schema: PRODUCT_SCHEMA, system: PRODUCT_SYS });
@@ -369,11 +393,102 @@ const INTENT_SCHEMA = S("OBJECT", {
   required: ["action", "product_id", "size", "value", "percent", "query"],
 });
 async function aiIntent(text, products) {
-  const cat = products.map((p) => `${p.id} | ${p.name_ru} | ${p.name_kk} | sizes:${(p.sizes || []).join(",")} | stock:${p.stock}${p.hidden ? " | hidden" : ""}`).join("\n");
+  const cat = products.map((p) => `${p.id} | ${p.name_ru} | ${p.name_kk} | ${[p.color, p.season].filter(Boolean).join(" ")} | sizes:${(p.sizes || []).join(",")} | stock:${p.stock}${p.hidden ? " | hidden" : ""}`).join("\n");
   const sys = `You route messages from the admin of ADI SHOP (kids' clothing) to an action. Message is Kazakh, Russian or mixed (maybe transcribed voice). Catalog lines: id | name_ru | name_kk | sizes | stock.
 Actions: new_product (describes a NEW item to add), set_stock (value = remaining quantity; size if a size is mentioned and exists in that product, else null), set_price (value = new price in tenge), discount (percent, or value = new discounted price), remove_discount, hide, show, delete, open (show/edit a product), search (query = words), summary (stock overview, what is running out), reviews, unknown.
-product_id must be an id from the catalog matching the product the message refers to (fuzzy, either language), or null if none fits. Never guess wildly.`;
+The admin may name a product by its number (\"№7\" or \"7-ші\" = id \"07\") or describe it by colour/season. product_id must be an id from the catalog matching the product the message refers to (fuzzy, either language), or null if none fits. Never guess wildly.`;
   return await gemini([{ text: "CATALOG:\n" + cat + "\n\nMESSAGE:\n" + text }], { schema: INTENT_SCHEMA, system: sys, temperature: 0 });
+}
+
+/* ================= catalog names & attributes ================= */
+Object.assign(T.ru, {
+  bNames: "🏷 Навести порядок в названиях", namesWait: "⏳ Смотрю фото всех товаров, придумываю понятные названия и определяю цвет и сезон… Это 1–2 минуты.",
+  namesHead: (n) => `🏷 <b>Предлагаю переименовать: ${n}</b>`, namesNone: "🏷 Названия и так понятные, переименовывать нечего 👍",
+  namesAttr: (n) => `🎨 Цвет, сезон и слова для поиска определил у ${n} товаров — по ним будет искать сайт и бот.`,
+  namesOk: "✅ Принять всё", namesAttrOnly: "🎨 Только цвет и сезон", namesNo: "❌ Отмена",
+  namesDone: (n, m) => `✅ Готово: переименовал ${n}, обновил цвет/сезон у ${m}. Изменить отдельный товар — через «⚙️ Управление».`,
+  namesCancel: "Отменил 👌", namesFail: "⚠️ ИИ сейчас перегружен, попробуйте через пару минут.", namesOld: "Этот список устарел, запустите заново.",
+});
+Object.assign(T.kk, {
+  bNames: "🏷 Атауларды ретке келтіру", namesWait: "⏳ Барлық тауардың фотосын қарап, түсінікті атау ойлап, түсі мен маусымын анықтап жатырмын… 1–2 минут.",
+  namesHead: (n) => `🏷 <b>Атауын өзгертуді ұсынамын: ${n}</b>`, namesNone: "🏷 Атаулар онсыз да түсінікті, өзгертетін ештеңе жоқ 👍",
+  namesAttr: (n) => `🎨 ${n} тауардың түсін, маусымын және іздеу сөздерін анықтадым — сайт пен бот солар бойынша іздейді.`,
+  namesOk: "✅ Бәрін қабылдау", namesAttrOnly: "🎨 Тек түсі мен маусымы", namesNo: "❌ Бас тарту",
+  namesDone: (n, m) => `✅ Дайын: ${n} тауардың атауы өзгерді, ${m} тауардың түсі/маусымы жаңарды. Жеке тауарды «⚙️ Басқару» арқылы өзгертуге болады.`,
+  namesCancel: "Тоқтаттым 👌", namesFail: "⚠️ ЖИ қазір бос емес, бірнеше минуттан кейін қайталаңыз.", namesOld: "Бұл тізім ескірді, қайта іске қосыңыз.",
+});
+const ATTR_SCHEMA = S("ARRAY", { items: S("OBJECT", { properties: {
+  id: S("STRING"), name_ru: S("STRING"), name_kk: S("STRING"), color: S("STRING", { enum: COLORS }), season: S("STRING", { enum: SEASONS }), tags: S("STRING"),
+}, required: ["id", "name_ru", "name_kk", "color", "season", "tags"] }) });
+const NAMES_SYS = `You tidy the catalog of ADI SHOP, a kids' clothing shop in Kazakhstan. You get product photos (each preceded by "PRODUCT <id>:") and the FULL CATALOG list. For EVERY shown product return: id; color — dominant colour of the clothes: white | beige (cream, milk) | brown | grey | black | pink | red (burgundy) | blue (navy, light blue) | green | yellow | purple | multi; season — warm (insulated, fleece, winter, thick knit) | demi (spring/autumn) | summer | all; tags — 6–14 lowercase search keywords in BOTH Russian and Kazakh separated by spaces (colour words, pieces of the set like кардиган юбка худи жилетка брюки, visible texture like твид начёс, style), not repeating the name.
+Names (name_ru, name_kk): the owner gets confused when several products have the same or very similar names. Compare with the FULL CATALOG. If the current name is already clearly distinct from all others, return it UNCHANGED, character for character. If it is identical or confusingly close to another product's name (same main words, e.g. two "Тройка …" that differ by one vague word, or two "Двойка"), keep the current wording and append " — " plus a short distinguishing detail clearly visible in the photo: colour and/or the key piece, 1–3 words. Example: "Тёплая двойка — серая, с кардиганом" / "Жылы двойка — сұр, кардиганмен". Kazakh must be correct Kazakh (ә ғ қ ң ө ұ ү і). Never invent brands or fabrics.`;
+async function namesJob(a, chat) {
+  const L = a.lang, t = T[L];
+  if (!GKEY) return send(chat, t.aiFail);
+  const wait = await send(chat, t.namesWait);
+  try {
+    const all = await allProducts();
+    const roster = all.map((p) => `${p.id} | ${p.name_ru} | ${p.name_kk} | ${TYPES.ru[p.type] || p.type} | ${p.who}`).join("\n");
+    const chunks = []; for (let i = 0; i < all.length; i += 8) chunks.push(all.slice(i, i + 8));
+    const res = await Promise.all(chunks.map(async (ch) => {
+      const parts = [];
+      for (const p of ch) {
+        let ok = false;
+        try {
+          const r = await fetch(productPhoto(p), { signal: AbortSignal.timeout(15000) });
+          if (r.ok) { const buf = new Uint8Array(await r.arrayBuffer()); if (buf.length < 3e6) { parts.push({ text: `PRODUCT ${p.id}:` }, { inline_data: { mime_type: (r.headers.get("content-type") || "image/jpeg").split(";")[0], data: b64(buf) } }); ok = true; } }
+        } catch (_) {}
+        if (!ok) parts.push({ text: `PRODUCT ${p.id}: (no photo — use name and description: ${p.desc_ru || ""})` });
+      }
+      parts.push({ text: "FULL CATALOG (id | name_ru | name_kk | type | who):\n" + roster + "\n\nReturn exactly one entry for each PRODUCT shown above." });
+      for (let k = 0; k < 2; k++) { try { return await gemini(parts, { schema: ATTR_SCHEMA, system: NAMES_SYS, temperature: 0.1 }); } catch (e) { console.error("names", e); } }
+      return [];
+    }));
+    const byId = Object.fromEntries(all.map((p) => [p.id, p]));
+    const items = res.flat().filter((x) => x && byId[x.id]).map((x) => {
+      const p = byId[x.id], n = normP({ ...p, ...x, stock_by_size: null, stock_total: p.stock });
+      return { id: x.id, name_ru: (x.name_ru || p.name_ru).trim(), name_kk: (x.name_kk || p.name_kk).trim(), color: n.color, season: n.season, tags: n.tags };
+    });
+    if (wait) tg("deleteMessage", { chat_id: chat, message_id: wait.message_id });
+    if (!items.length) return send(chat, t.namesFail);
+    const token = rnd(6);
+    await kvSet("names:" + a.tg_id, JSON.stringify({ token, items }));
+    const ch = items.filter((x) => x.name_ru !== byId[x.id].name_ru || x.name_kk !== byId[x.id].name_kk);
+    const lines = ch.map((x) => `№${pnum(byId[x.id])} ${esc(pName(byId[x.id], L))}\n   → <b>${esc(L === "kk" ? x.name_kk : x.name_ru)}</b>`);
+    const head = (ch.length ? t.namesHead(ch.length) : t.namesNone) + "\n\n";
+    const tail = "\n\n" + t.namesAttr(items.filter((x) => x.color || x.season).length);
+    const msgs = []; let cur = head;
+    for (const l of lines) { if ((cur + l).length > 3500) { msgs.push(cur); cur = ""; } cur += l + "\n"; }
+    msgs.push(cur + tail);
+    for (let i = 0; i < msgs.length - 1; i++) await send(chat, msgs[i]);
+    await send(chat, msgs[msgs.length - 1], kb([
+      ...(ch.length ? [[btn(t.namesOk, "nmok:" + token)]] : []),
+      [btn(t.namesAttrOnly, "nmattr:" + token)], [btn(t.namesNo, "nmno:" + token)],
+    ]));
+  } catch (e) {
+    console.error("namesJob", e);
+    if (wait) tg("deleteMessage", { chat_id: chat, message_id: wait.message_id });
+    await send(chat, t.namesFail);
+  }
+}
+async function namesApply(a, chat, msg, k, tok) {
+  const L = a.lang, t = T[L];
+  const raw = await kvGet("names:" + a.tg_id); const data = raw ? JSON.parse(raw) : null;
+  if (!data || tok !== data.token) { tg("editMessageReplyMarkup", { chat_id: chat, message_id: msg.message_id, reply_markup: kb([]) }); return send(chat, t.namesOld); }
+  await kvSet("names:" + a.tg_id, "");
+  tg("editMessageReplyMarkup", { chat_id: chat, message_id: msg.message_id, reply_markup: kb([]) });
+  if (k === "nmno") return send(chat, t.namesCancel);
+  let nn = 0, na = 0;
+  const all = Object.fromEntries((await allProducts()).map((p) => [p.id, p]));
+  for (const x of data.items) {
+    const p = all[x.id]; if (!p) continue;
+    const patch = {};
+    for (const f of ["color", "season", "tags"]) if (x[f] && x[f] !== p[f]) patch[f] = x[f];
+    if (Object.keys(patch).length) na++;
+    if (k === "nmok" && (x.name_ru !== p.name_ru || x.name_kk !== p.name_kk)) { patch.name_ru = x.name_ru; patch.name_kk = x.name_kk; nn++; }
+    if (Object.keys(patch).length) { const { error } = await sb.from("products").update(patch).eq("id", x.id); if (error) console.error("names apply", error); }
+  }
+  return send(chat, t.namesDone(nn, na));
 }
 
 /* ================= menus ================= */
@@ -440,7 +555,8 @@ async function parseDraft(a, chat, d) {
   const wait = await send(chat, T[L].thinking); typing(chat);
   try {
     const imgs = await draftImages(d);
-    const { p, questions } = await aiProduct({ images: imgs, texts: d.texts || [], current: d.product || null });
+    const existing = d.product ? "" : (await allProducts()).map((x) => `${x.name_ru} / ${x.name_kk}`).join("\n");
+    const { p, questions } = await aiProduct({ images: imgs, texts: d.texts || [], current: d.product || null, existing });
     if (!p.badges.length) p.badges = ["new"];
     d.product = p; d.questions = questions;
     await saveDraft(a.tg_id, { product: p, questions, card_msg: null });
@@ -585,6 +701,7 @@ async function publishDraft(a, chat, d) {
       id, sort, name_kk: p.name_kk, name_ru: p.name_ru, desc_kk: p.desc_kk || null, desc_ru: p.desc_ru || null, who: p.who, ages: agesFromSizes(p.sizes, p.size_unit), type: p.type,
       price: p.price, old_price: p.old_price, badges: p.badges, sizes: p.sizes, size_unit: p.size_unit, stock_by_size: p.stock_by_size, stock: p.stock ?? 0,
       image_url: photos[0], photos, video_url: videos[0] || null, preview_url: videos[0] || null, promo: p.promo, hidden: false,
+      color: p.color || null, season: p.season || null, tags: p.tags || null,
     };
     const { error } = await sb.from("products").insert(row);
     if (error) throw error;
@@ -622,8 +739,9 @@ async function listProducts(a, chat, page, editMsg, list) {
   const L = a.lang, t = T[L];
   const all = list || (await allProducts());
   const pages = Math.max(1, Math.ceil(all.length / PAGE)); page = Math.min(Math.max(0, page), pages - 1);
-  const rows = all.slice(page * PAGE, page * PAGE + PAGE).map((p) => [btn(`${p.hidden ? "🙈 " : p.stock <= 0 ? "❌ " : p.stock <= 3 ? "⚠️ " : ""}${pName(p, L)} · ${p.stock ?? 0} ${t.pcs}${p.price ? " · " + money(p.price) : ""}`.slice(0, 60), "p:" + p.id)]);
+  const rows = all.slice(page * PAGE, page * PAGE + PAGE).map((p) => [btn(`${p.hidden ? "🙈 " : p.stock <= 0 ? "❌ " : p.stock <= 3 ? "⚠️ " : ""}№${pnum(p)} ${pName(p, L)} · ${p.stock ?? 0} ${t.pcs}${p.price ? " · " + money(p.price) : ""}`.slice(0, 60), "p:" + p.id)]);
   if (!list) rows.push([...(page > 0 ? [btn("◀️", "pl:" + (page - 1))] : []), btn(t.bSearch, "srch"), ...(page < pages - 1 ? [btn("▶️", "pl:" + (page + 1))] : [])]);
+  if (!list) rows.push([btn(t.bNames, "nm")]);
   const text = list ? t.manyFound : t.list(all.length, page + 1, pages);
   if (editMsg && !editMsg.photo && (await editCard(chat, editMsg.message_id, false, text, kb(rows)))) return;
   await send(chat, text, kb(rows));
@@ -639,6 +757,11 @@ function fuzzy(products, q) {
       if (n === q) best = Math.max(best, 1);
       else if (n.includes(q) || q.includes(n)) best = Math.max(best, 0.9);
       else { const nt = n.split(" "); const hit = qt.filter((w) => w.length > 2 && nt.some((x) => x.startsWith(w.slice(0, Math.max(3, w.length - 2))))).length; best = Math.max(best, hit / Math.max(qt.length, nt.length)); }
+    }
+    const qw = qt.filter((w) => w.length > 2);
+    if (best < 0.75 && qw.length) {
+      const hay = norm([p.name_ru, p.name_kk, p.tags, p.color && COLOR_L.ru[p.color], p.color && COLOR_L.kk[p.color], p.season && SEASON_L.ru[p.season], p.season && SEASON_L.kk[p.season]].filter(Boolean).join(" ")).split(" ");
+      if (qw.every((w) => hay.some((x) => x.startsWith(w.slice(0, Math.max(3, w.length - 2)))))) best = 0.75;
     }
     return { p, s: best };
   }).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s);
@@ -717,10 +840,10 @@ async function editProductAI(a, chat, id, text, hint) {
   if (!GKEY) return send(chat, T[L].aiFail);
   typing(chat);
   try {
-    const cur = { name_kk: p.name_kk, name_ru: p.name_ru, desc_kk: p.desc_kk, desc_ru: p.desc_ru, who: p.who, type: p.type, price: p.price, old_price: p.old_price, badges: p.badges, size_unit: p.size_unit, sizes: p.sizes, stock_by_size: p.stock_by_size ? Object.entries(p.stock_by_size).map(([size, qty]) => ({ size, qty })) : [], stock_total: p.stock_by_size ? null : p.stock, promo: p.promo };
+    const cur = { name_kk: p.name_kk, name_ru: p.name_ru, desc_kk: p.desc_kk, desc_ru: p.desc_ru, who: p.who, type: p.type, price: p.price, old_price: p.old_price, badges: p.badges, size_unit: p.size_unit, sizes: p.sizes, stock_by_size: p.stock_by_size ? Object.entries(p.stock_by_size).map(([size, qty]) => ({ size, qty })) : [], stock_total: p.stock_by_size ? null : p.stock, promo: p.promo, color: p.color, season: p.season, tags: p.tags };
     const { p: np } = await aiProduct({ current: cur, texts: [text], hint });
     const patch = {};
-    for (const k of ["name_kk", "name_ru", "desc_kk", "desc_ru", "who", "type", "price", "old_price", "badges", "sizes", "size_unit", "promo"]) if (JSON.stringify(np[k] ?? null) !== JSON.stringify(p[k] ?? null)) patch[k] = np[k];
+    for (const k of ["name_kk", "name_ru", "desc_kk", "desc_ru", "who", "type", "price", "old_price", "badges", "sizes", "size_unit", "promo", "color", "season", "tags"]) if (JSON.stringify(np[k] ?? null) !== JSON.stringify(p[k] ?? null)) patch[k] = np[k];
     if (JSON.stringify(np.stock_by_size) !== JSON.stringify(p.stock_by_size)) patch.stock_by_size = np.stock_by_size;
     if (!np.stock_by_size && np.stock !== p.stock) patch.stock = np.stock;
     if ("sizes" in patch || "size_unit" in patch) patch.ages = agesFromSizes(np.sizes, np.size_unit);
@@ -754,7 +877,7 @@ async function quickStock(a, chat, text, products) {
     // maybe "name size qty" where name ends with size word
     if (found.length > 1 && found[0].s === found[1].s) {
       const top = found.filter((x) => x.s === found[0].s).slice(0, 8);
-      await send(chat, T[a.lang].manyFound, kb(top.map((x) => [btn(`${pName(x.p, a.lang)} · ${x.p.stock} ${T[a.lang].pcs}`.slice(0, 60), `qp:${x.p.id}:${n2 !== undefined ? n1 + ":" + n2 : n1}`)])));
+      await send(chat, T[a.lang].manyFound, kb(top.map((x) => [btn(`№${pnum(x.p)} ${pName(x.p, a.lang)} · ${x.p.stock} ${T[a.lang].pcs}`.slice(0, 60), `qp:${x.p.id}:${n2 !== undefined ? n1 + ":" + n2 : n1}`)])));
       return true;
     }
     return false;
@@ -780,6 +903,7 @@ async function askStockSize(a, chat, p, q) {
 async function quickCmd(a, chat, text, products) {
   const L = a.lang, t = T[L];
   const s = " " + text.toLowerCase().replace(/ё/g, "е") + " ";
+  if (/(ссылк|сілтеме|линк|link|адрес)/.test(s) && /(сайт|site)/.test(s) && !/\d/.test(s)) { await send(chat, `🌐 ${SITE}`, kb([[urlBtn(t.openSite, SITE)]])); return true; }
   let act = null, pct = null, val = null;
   const pm = s.match(/(\d{1,2})\s*%/);
   if (/(убери|убрать|сними|снять|без|отмени|алып таста|алу)\s*(скидк|жеңілдік)/.test(s) || /(скидк\S*|жеңілдік\S*)\s*(убрать|снять|нет|жоқ|алу)/.test(s)) act = "nodisc";
@@ -790,7 +914,7 @@ async function quickCmd(a, chat, text, products) {
   else if (/\s(удали|удалить|өшір\S*|жой\S*)\s/.test(s)) act = "del";
   if (!act) return false;
   const q = s.replace(/\d[\d\s]*\s*(%|₸|тг|тенге|теңге)?/g, " ")
-    .replace(/(?<=\s)(убери|убрать|сними|снять|без|отмени|поставь|поставить|сделай|сделать|скидк\S*|жеңілдік\S*|sale|цен\S*|баға\S*|скрыть|спрячь|спрятать|убери с сайта|жасыр\S*|показать|верни на сайт|вернуть на сайт|покажи на сайте|көрсет\S*|удали|удалить|өшір\S*|жой\S*|на|для|у|в|с|қой|жаса|алып таста|алу|нет|жоқ|товар\S*)(?=\s)/g, " ")
+    .replace(/(?<=\s)(измени\S*|изменить|поменя\S*|смени\S*|исправ\S*|установи\S*|обнови\S*|өзгерт\S*|ауыстыр\S*|түзет\S*|қойыңыз|убери|убрать|сними|снять|без|отмени|поставь|поставить|сделай|сделать|скидк\S*|жеңілдік\S*|sale|цен\S*|баға\S*|скрыть|спрячь|спрятать|убери с сайта|жасыр\S*|показать|верни на сайт|вернуть на сайт|покажи на сайте|көрсет\S*|удали|удалить|өшір\S*|жой\S*|на|для|у|в|с|қой|жаса|алып таста|алу|нет|жоқ|товар\S*)(?=\s)/g, " ")
     .replace(/[^\p{L}\d ]/gu, " ").replace(/\s+/g, " ").trim();
   if (q.length < 3) return false;
   const f = fuzzy(products, q);
@@ -815,7 +939,15 @@ async function quickCmd(a, chat, text, products) {
 }
 async function freeText(a, chat, text) {
   const L = a.lang, t = T[L];
-  const products = await allProducts();
+  let products = await allProducts();
+  const nm = matchNum(text);
+  if (nm) {
+    const p = products.find((x) => parseInt(x.id, 10) === nm.n);
+    if (!p) return send(chat, `${t.notFound} (№${nm.n})`);
+    const rest = (" " + text.toLowerCase() + " ").replace(nm.raw, " ").trim();
+    if (!rest.replace(/[^\p{L}\d]/gu, "")) return showProduct(a, chat, p.id);
+    text = (p.name_ru || p.name_kk) + " " + rest; products = [p];
+  }
   if (await quickCmd(a, chat, text, products)) return;
   if (await quickStock(a, chat, text, products)) return;
   if (!GKEY) { const f = fuzzy(products, text); return f.length ? listProducts(a, chat, 0, null, f.slice(0, 8).map((x) => x.p)) : send(chat, t.unknown); }
@@ -1109,6 +1241,8 @@ async function handleCallback(cb) {
   // products
   if (k === "pl") return listProducts(a, chat, +x, msg);
   if (k === "srch") { await setState(a.tg_id, "search", {}); return send(chat, t.searchQ); }
+  if (k === "nm") return namesJob(a, chat);
+  if (k === "nmok" || k === "nmattr" || k === "nmno") return namesApply(a, chat, msg, k, x);
   if (k === "p") return showProduct(a, chat, x);
   if (k === "pe") { await setState(a.tg_id, y === "price" ? "p_price" : "p_edit", { id: x }); return send(chat, (y === "price" ? t.fPrice : t.fEdit) + t.voice); }
   if (k === "pd") {
