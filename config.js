@@ -1,7 +1,8 @@
-// Настройки подключения. Заполняются один раз.
+// Настройки подключения
 window.ADI_CONFIG = {
-  WA: '77785968950',            // WhatsApp владелицы
-  SUPABASE_URL: '',             // https://xxxx.supabase.co
-  SUPABASE_KEY: '',             // publishable (anon) key — его можно светить
-  TG_BOT: ''                    // имя Telegram-бота без @ (для входа через Telegram)
+  WA: '77785968950',
+  SUPABASE_URL: 'https://zgkvmhccyaorljvxqexe.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_hzZ7JYP1mAtdBZ5bmBIAiw_e0gyFSEg',
+  TG_BOT: '',
+  TG_BOT_ID: ''
 };
