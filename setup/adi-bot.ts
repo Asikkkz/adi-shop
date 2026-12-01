@@ -273,29 +273,36 @@ function cardText(p, L, o = {}) {
 function productPhoto(p) { return p.image_url || `${SITE}img/${p.id}.jpg`; }
 
 /* ================= Gemini ================= */
-const MODELS = [...new Set([GMODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"].filter(Boolean))];
+const MODELS = [...new Set([GMODEL, "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash-lite"].filter(Boolean))];
+const DEAD = new Set();
 async function gemini(parts, { schema, system, temperature = 0.2 } = {}) {
   if (!GKEY) throw new Error("no GEMINI_API_KEY");
   const body = { contents: [{ role: "user", parts }], generationConfig: { temperature } };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
   if (schema) { body.generationConfig.responseMimeType = "application/json"; body.generationConfig.responseSchema = schema; }
   let last;
-  for (const m of MODELS) {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": GKEY }, body: JSON.stringify(body),
-      });
+  const t0 = Date.now();
+  for (let round = 0; round < 4 && Date.now() - t0 < 60000; round++) {
+    if (round) await sleep(700 * round);
+    for (const m of MODELS) {
+      if (DEAD.has(m)) continue;
+      let r;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": GKEY }, body: JSON.stringify(body),
+          signal: AbortSignal.timeout(30000),
+        });
+      } catch (e) { last = e; console.error("gemini", m, String(e)); continue; }
       if (r.ok) {
         const j = await r.json();
         const txt = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
-        if (!txt) { last = new Error("empty"); break; }
-        return schema ? JSON.parse(txt.replace(/^```json\s*|```$/g, "")) : txt;
+        if (!txt) { last = new Error("empty " + m); continue; }
+        try { return schema ? JSON.parse(txt.replace(/^```json\s*|```$/g, "")) : txt; } catch (e) { last = e; continue; }
       }
-      last = new Error(`gemini ${m} ${r.status} ${(await r.text()).slice(0, 300)}`);
+      last = new Error(`gemini ${m} ${r.status} ${(await r.text()).slice(0, 200)}`);
       console.error(last.message);
-      if (r.status === 404 || r.status === 400) break;
-      if (r.status === 429 || r.status >= 500) { await sleep(1500 * (attempt + 1)); continue; }
-      break;
+      if (r.status === 404) DEAD.add(m);
+      if (r.status === 400) throw last;
     }
   }
   throw last;
@@ -622,11 +629,12 @@ async function listProducts(a, chat, page, editMsg, list) {
   await send(chat, text, kb(rows));
 }
 function fuzzy(products, q) {
-  q = norm(q); if (!q) return [];
+  const SW = new Set(["для", "на", "и", "с", "в", "у", "по", "мен", "және", "үшін"]);
+  q = norm(q).split(" ").filter((w) => !SW.has(w)).join(" "); if (!q) return [];
   const qt = q.split(" ");
   return products.map((p) => {
     let best = 0;
-    for (const n of [p.name_ru, p.name_kk].map(norm)) {
+    for (const n of [p.name_ru, p.name_kk].map((x) => norm(x).split(" ").filter((w) => !SW.has(w)).join(" "))) {
       if (!n) continue;
       if (n === q) best = Math.max(best, 1);
       else if (n.includes(q) || q.includes(n)) best = Math.max(best, 0.9);
@@ -768,9 +776,47 @@ async function askStockSize(a, chat, p, q) {
   await setStock(a, chat, p.id, null, q);
   return true;
 }
+// fast commands without AI: "<name> скидка 20%", "цена <name> 9990", "скрыть <name>", "удалить <name>"
+async function quickCmd(a, chat, text, products) {
+  const L = a.lang, t = T[L];
+  const s = " " + text.toLowerCase().replace(/ё/g, "е") + " ";
+  let act = null, pct = null, val = null;
+  const pm = s.match(/(\d{1,2})\s*%/);
+  if (/(убери|убрать|сними|снять|без|отмени|алып таста|алу)\s*(скидк|жеңілдік)/.test(s) || /(скидк\S*|жеңілдік\S*)\s*(убрать|снять|нет|жоқ|алу)/.test(s)) act = "nodisc";
+  else if (/скидк|жеңілдік|sale/.test(s) && pm) { act = "disc"; pct = +pm[1]; }
+  else if (/\s(цена|цену|баға|бағасы|бағасын)\s/.test(s)) { const m = s.match(/(\d[\d\s]{2,7}\d)\s*(₸|тг|тенге|теңге)?\s*$/) || s.match(/(?:цена|цену|баға\S*)\D{0,12}(\d[\d\s]{2,7}\d)/); if (m) { act = "price"; val = +m[1].replace(/\s/g, ""); } }
+  else if (/\s(скрыть|спрячь|спрятать|убери с сайта|жасыр\S*)\s/.test(s)) act = "hide";
+  else if (/\s(показать|верни на сайт|вернуть на сайт|покажи на сайте|көрсет\S*)\s/.test(s)) act = "show";
+  else if (/\s(удали|удалить|өшір\S*|жой\S*)\s/.test(s)) act = "del";
+  if (!act) return false;
+  const q = s.replace(/\d[\d\s]*\s*(%|₸|тг|тенге|теңге)?/g, " ")
+    .replace(/(?<=\s)(убери|убрать|сними|снять|без|отмени|поставь|поставить|сделай|сделать|скидк\S*|жеңілдік\S*|sale|цен\S*|баға\S*|скрыть|спрячь|спрятать|убери с сайта|жасыр\S*|показать|верни на сайт|вернуть на сайт|покажи на сайте|көрсет\S*|удали|удалить|өшір\S*|жой\S*|на|для|у|в|с|қой|жаса|алып таста|алу|нет|жоқ|товар\S*)(?=\s)/g, " ")
+    .replace(/[^\p{L}\d ]/gu, " ").replace(/\s+/g, " ").trim();
+  if (q.length < 3) return false;
+  const f = fuzzy(products, q);
+  if (!f.length) return false;
+  if (f.length > 1 && f[0].s < 1 && f[0].s - f[1].s < 0.15 || f.length > 1 && f[0].s === 1 && f[1].s === 1) { await listProducts(a, chat, 0, null, f.slice(0, 8).map((x) => x.p)); return true; }
+  const p = f[0].p;
+  if (act === "disc") { if (pct < 1 || pct > 90) return false; await applyDiscount(a, chat, p.id, pct, null); return true; }
+  if (act === "nodisc") { await applyDiscount(a, chat, p.id, 0, null); return true; }
+  if (act === "price") {
+    if (!val || val < 100) return false;
+    const np = await updateProduct(a, chat, p.id, { price: val, old_price: p.old_price && p.old_price > val ? p.old_price : null });
+    if (np) await send(chat, `${t.saved}: ${esc(pName(np, L))} — ${money(np.price)}`, kb([[btn(t.undo, "undo"), btn(t.manage, "p:" + p.id)]]));
+    return true;
+  }
+  if (act === "hide" || act === "show") {
+    const np = await updateProduct(a, chat, p.id, { hidden: act === "hide" }, { silent: true });
+    if (np) await send(chat, `${np.hidden ? t.hidOk : t.shownOk}: ${esc(pName(np, L))}`, kb([[btn(t.undo, "undo"), btn(t.manage, "p:" + p.id)]]));
+    return true;
+  }
+  if (act === "del") { await send(chat, t.delQ(esc(pName(p, L))), kb([[btn(t.delYes, "pxx:" + p.id), btn(t.pHide, "ph:" + p.id)]])); return true; }
+  return false;
+}
 async function freeText(a, chat, text) {
   const L = a.lang, t = T[L];
   const products = await allProducts();
+  if (await quickCmd(a, chat, text, products)) return;
   if (await quickStock(a, chat, text, products)) return;
   if (!GKEY) { const f = fuzzy(products, text); return f.length ? listProducts(a, chat, 0, null, f.slice(0, 8).map((x) => x.p)) : send(chat, t.unknown); }
   typing(chat);
@@ -1108,7 +1154,8 @@ async function handleCallback(cb) {
     const u = JSON.parse((await kvGet("undo:" + a.tg_id)) || "null"); if (!u) return;
     await sb.from("products").update(u.prev).eq("id", u.id);
     await kvSet("undo:" + a.tg_id, "null");
-    editCard(chat, msg.message_id, !!msg.photo, ((msg.text || msg.caption || "").split("\n")[0]) + "\n" + t.undone, kb([[btn(t.manage, "p:" + u.id)]]));
+    const up = await getProduct(u.id);
+    editCard(chat, msg.message_id, !!msg.photo, `${t.undone}: ${esc(up ? pName(up, L) : u.id)}`, kb([[btn(t.manage, "p:" + u.id)]]));
     return;
   }
 
