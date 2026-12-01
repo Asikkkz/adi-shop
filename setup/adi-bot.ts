@@ -8,7 +8,11 @@ const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const GKEY = Deno.env.get("GEMINI_API_KEY") || "";
 const GMODEL = Deno.env.get("GEMINI_MODEL") || "";
 const SB_URL = Deno.env.get("SUPABASE_URL");
-const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+function svcKey() {
+  try { const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); const v = j.default || Object.values(j)[0]; if (v) return v; } catch (_) {}
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
+const sb = createClient(SB_URL, svcKey(), { auth: { persistSession: false } });
 const FN_URL = SB_URL + "/functions/v1/adi-bot";
 const SITE = "https://asikkkz.github.io/adi-shop/";
 const BOT_USER = "adishop_admin_bot";
@@ -172,7 +176,7 @@ async function fileBytes(fileId) {
 }
 
 /* ================= db helpers ================= */
-async function getAdmin(id) { const { data } = await sb.from("bot_admins").select("*").eq("tg_id", id).maybeSingle(); return data; }
+async function getAdmin(id) { const { data, error } = await sb.from("bot_admins").select("*").eq("tg_id", id).maybeSingle(); if (error) console.error("getAdmin", error); return data; }
 async function allAdmins() { const { data } = await sb.from("bot_admins").select("*").order("created_at"); return data || []; }
 async function getState(id) { const { data } = await sb.from("bot_state").select("*").eq("tg_id", id).maybeSingle(); return data || { mode: null, data: {} }; }
 async function setState(id, mode, data = {}) { await sb.from("bot_state").upsert({ tg_id: id, mode, data, updated_at: new Date().toISOString() }); }
@@ -885,8 +889,9 @@ async function adminsMenu(a, chat, editMsg) {
   await send(chat, lines.join("\n"), kb(rows));
 }
 async function redeem(from, chat, code) {
-  const { data: inv } = await sb.from("bot_invites").update({ used_by: from.id, used_at: new Date().toISOString() })
+  const { data: inv, error } = await sb.from("bot_invites").update({ used_by: from.id, used_at: new Date().toISOString() })
     .eq("code", code).is("used_by", null).gt("expires_at", new Date().toISOString()).select().maybeSingle();
+  if (error) console.error("redeem", error);
   if (!inv) return send(chat, T.ru.badCode + "\n\n" + T.kk.badCode);
   if (inv.role === "main") { const { count } = await sb.from("bot_admins").select("tg_id", { count: "exact", head: true }).eq("role", "main"); if (count) return send(chat, T.ru.badCode); }
   const name = [from.first_name, from.last_name].filter(Boolean).join(" ") || from.username || String(from.id);
