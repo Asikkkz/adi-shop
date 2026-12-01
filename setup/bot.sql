@@ -39,6 +39,10 @@ alter table public.bot_drafts enable row level security;
 alter table public.bot_kv enable row level security;
 alter table public.bot_notes enable row level security;
 
+grant all on table public.bot_admins, public.bot_invites, public.bot_state, public.bot_drafts, public.bot_kv, public.bot_notes to service_role;
+grant usage, select on sequence public.bot_notes_id_seq to service_role;
+grant select, insert, update, delete on table public.products, public.reviews to service_role;
+
 -- atomic append for albums (several photos arrive at the same moment)
 create or replace function public.bot_draft_push(p_tg bigint, p_media jsonb, p_text text)
 returns table(n int, ntext int) language plpgsql security definer set search_path = public as $$
@@ -53,6 +57,7 @@ begin
   return next;
 end $$;
 revoke all on function public.bot_draft_push(bigint, jsonb, text) from public, anon, authenticated;
+grant execute on function public.bot_draft_push(bigint, jsonb, text) to service_role;
 
 -- storage for product photos and videos (Telegram lets bots download up to 20 MB)
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)

@@ -273,7 +273,7 @@ function cardText(p, L, o = {}) {
 function productPhoto(p) { return p.image_url || `${SITE}img/${p.id}.jpg`; }
 
 /* ================= Gemini ================= */
-const MODELS = [...new Set([GMODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"].filter(Boolean))];
+const MODELS = [...new Set([GMODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"].filter(Boolean))];
 async function gemini(parts, { schema, system, temperature = 0.2 } = {}) {
   if (!GKEY) throw new Error("no GEMINI_API_KEY");
   const body = { contents: [{ role: "user", parts }], generationConfig: { temperature } };
@@ -281,7 +281,7 @@ async function gemini(parts, { schema, system, temperature = 0.2 } = {}) {
   if (schema) { body.generationConfig.responseMimeType = "application/json"; body.generationConfig.responseSchema = schema; }
   let last;
   for (const m of MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": GKEY }, body: JSON.stringify(body),
       });
@@ -294,7 +294,7 @@ async function gemini(parts, { schema, system, temperature = 0.2 } = {}) {
       last = new Error(`gemini ${m} ${r.status} ${(await r.text()).slice(0, 300)}`);
       console.error(last.message);
       if (r.status === 404 || r.status === 400) break;
-      if (r.status === 429 || r.status >= 500) { await sleep(1500); continue; }
+      if (r.status === 429 || r.status >= 500) { await sleep(1500 * (attempt + 1)); continue; }
       break;
     }
   }
